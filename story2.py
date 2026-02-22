@@ -104,3 +104,69 @@ def get_bls_data(series_id, series_name):
         print(f"Error parsing BLS data: {e}")
         return None
 
+#Fed Funds rate
+fed_funds = get_fred_data('FEDFUNDS', 'fed_funds_rate')
+
+#  CPI data
+cpi = get_fred_data('CPIAUCSL', 'cpi')
+
+#  Unemployment Rate
+unemployment = get_bls_data('LNS14000000', 'unemployment_rate')
+
+# 1. Check Fed Funds data structure
+if fed_funds is not None:
+    print("\n" + "="*40)
+    print("FED FUNDS RATE DATA STRUCTURE")
+    print(f"Shape: {fed_funds.shape}")
+    print(f"Columns: {list(fed_funds.columns)}")
+    print(f"Data types:\n{fed_funds.dtypes}")
+    print(fed_funds.head(3))
+    print(f"Date range: {fed_funds['date'].min()} to {fed_funds['date'].max()}")
+
+# 2. Check CPI data structure
+if cpi is not None:
+    print("\n" + "="*40)
+    print("CPI DATA STRUCTURE")
+    print(f"Shape: {cpi.shape}")
+    print(f"Columns: {list(cpi.columns)}")
+    print(f"Data types:\n{cpi.dtypes}")
+    print(cpi.head(3))
+    print(f"Date range: {cpi['date'].min()} to {cpi['date'].max()}")
+
+# 3. Check Unemployment data structure
+if unemployment is not None:
+    print("\n" + "="*40)
+    print("UNEMPLOYMENT DATA STRUCTURE")
+    print(f"Shape: {unemployment.shape}")
+    print(f"Columns: {list(unemployment.columns)}")
+    print(f"Data types:\n{unemployment.dtypes}")
+    print(unemployment.head(3))
+    print(f"Date range: {unemployment['date'].min()} to {unemployment['date'].max()}")
+
+
+# Merge the dataframes
+if fed_funds is not None and cpi is not None and unemployment is not None:
+    # Merge step by step
+    df_temp = fed_funds.merge(cpi, on='date', how='outer')
+    df = df_temp.merge(unemployment, on='date', how='outer')
+    
+    # Sort by date
+    df = df.sort_values('date').reset_index(drop=True)
+    
+    # Calculate inflation rate
+    df['inflation_rate'] = df['cpi'].pct_change(periods=12) * 100
+    
+    # Drop rows with missing values
+    df = df.dropna()
+    
+    # 4. Check combined data structure
+    print("\n" + "="*40)
+    print("COMBINED DATAFRAME STRUCTURE")
+    print(f"Shape: {df.shape}")
+    print(f"Columns: {list(df.columns)}")
+    print(f"Data types:\n{df.dtypes}")
+    print(df.head(3))
+    print(f"Date range: {df['date'].min()} to {df['date'].max()}")
+    print(f"\nQuick stats:")
+    print(df[['fed_funds_rate', 'inflation_rate', 'unemployment_rate']].describe())
+
